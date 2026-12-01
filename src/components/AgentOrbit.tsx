@@ -60,7 +60,7 @@ export default function AgentOrbit() {
 
     const frame = (now: number) => {
       watchFrameRate(now);
-      const time = reduced ? 3 : (now - start) / 1000;
+      const time = reduced ? 3 : Math.max(0, now - start) / 1000;
       state.tiltX += (state.targetX - state.tiltX) * 0.05;
       state.tiltY += (state.targetY - state.tiltY) * 0.05;
       const point = scriptAt(time);

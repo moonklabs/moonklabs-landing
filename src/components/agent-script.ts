@@ -41,7 +41,9 @@ export interface ScriptPoint {
 }
 
 /** What the demo is doing at a given time. Pure, so canvas and DOM stay in sync from one clock. */
-export function scriptAt(time: number): ScriptPoint {
+export function scriptAt(rawTime: number): ScriptPoint {
+  // rAF timestamps can precede performance.now() taken just before, giving a tiny negative time.
+  const time = Number.isFinite(rawTime) ? Math.max(0, rawTime) : 0;
   const step = Math.floor(time / STEP_SECONDS);
   const local = time - step * STEP_SECONDS;
   const agent = ORDER[step % ORDER.length];
