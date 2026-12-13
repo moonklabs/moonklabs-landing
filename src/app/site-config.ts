@@ -1,4 +1,22 @@
 export const siteUrl = "https://moonklabs.com";
+/**
+ * Analytics IDs, injected at build time (static export). Every tool is optional; an empty value turns it off.
+ * Reference process.env.NEXT_PUBLIC_* literally so Next can inline them.
+ */
+const pick = (value: string | undefined, pattern: RegExp): string => (value && pattern.test(value) ? value : "");
+export const analyticsIds = {
+  /** GTM container. When set, configure GA4 inside GTM; the direct GA4 loader stays off to avoid double counting. */
+  gtm: pick(process.env.NEXT_PUBLIC_GTM_ID, /^GTM-[A-Z0-9]+$/),
+  /** GA4 measurement ID, used only when no GTM container is set. */
+  ga4: pick(process.env.NEXT_PUBLIC_GA4_ID, /^G-[A-Z0-9]+$/),
+  metaPixel: pick(process.env.NEXT_PUBLIC_META_PIXEL_ID, /^\d{6,20}$/),
+  posthogKey: pick(process.env.NEXT_PUBLIC_POSTHOG_KEY, /^phc_[A-Za-z0-9]+$/),
+  posthogHost: pick(process.env.NEXT_PUBLIC_POSTHOG_HOST, /^https:\/\/[a-z0-9.-]+$/) || "https://us.i.posthog.com",
+  mixpanel: pick(process.env.NEXT_PUBLIC_MIXPANEL_TOKEN, /^[a-f0-9]{32}$/),
+} as const;
+/** Search Console / Naver Search Advisor ownership tokens (meta tag method). Empty = omitted. */
+export const googleSiteVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ?? "";
+export const naverSiteVerification = process.env.NEXT_PUBLIC_NAVER_SITE_VERIFICATION ?? "";
 export const siteName = "뭉클랩";
 export const siteTitle = "뭉클랩 — 당신의 업무를 위한 AI 에이전트";
 export const contactEmail = "hello@moonklabs.com";

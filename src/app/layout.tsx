@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Geist_Mono } from "next/font/google";
 import Script from "next/script";
+import Analytics from "@/components/Analytics";
 import {
   companyInfo,
+  googleSiteVerification,
+  naverSiteVerification,
   contactEmail,
   siteDescription,
   siteName,
@@ -75,6 +78,10 @@ export const metadata: Metadata = {
     "Moonklabs",
   ],
   alternates: { canonical: siteUrl },
+  verification: {
+    ...(googleSiteVerification ? { google: googleSiteVerification } : {}),
+    ...(naverSiteVerification ? { other: { "naver-site-verification": naverSiteVerification } } : {}),
+  },
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
@@ -130,6 +137,7 @@ export default function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
+        <Analytics />
         {children}
       </body>
     </html>

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { attribution, track } from "@/lib/analytics";
 import { contactEmail, contactEndpoint, contactInterests } from "@/app/site-config";
 
 type Status =
@@ -24,6 +25,7 @@ const FALLBACK_ERROR = "접수 중 오류가 발생했습니다. 잠시 후 다�
 
 export default function ContactForm({ className = "bg-card" }: { readonly className?: string }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const started = useRef(false);
   // /contact/?type=partner opens the form on 제휴 문의; ?interest=장사왕 preselects a product.
   const params = useSearchParams();
   const requested = params.get("type") === "partner" ? "제휴 문의" : params.get("interest");
@@ -41,7 +43,10 @@ export default function ContactForm({ className = "bg-card" }: { readonly classN
         body: JSON.stringify(payload),
       });
       const body: ApiResponse = await res.json();
-      setStatus(res.ok && body.success ? { kind: "done" } : { kind: "error", message: body.error ?? FALLBACK_ERROR });
+      const ok = res.ok && body.success === true;
+      if (ok) track("generate_lead", { interest: String(data.get("interest") ?? ""), form: "contact", ...attribution() });
+      if (!ok) track("form_error", { form: "contact", reason: res.ok ? "rejected" : `http_${res.status}` });
+      setStatus(ok ? { kind: "done" } : { kind: "error", message: body.error ?? FALLBACK_ERROR });
     } catch {
       // Offline, blocked, or a non-JSON reply. The message points to email instead.
       setStatus({ kind: "error", message: NETWORK_ERROR });
@@ -58,7 +63,15 @@ export default function ContactForm({ className = "bg-card" }: { readonly classN
   }
 
   return (
-    <form onSubmit={onSubmit} className={`rounded-3xl p-6 text-left md:p-10 ${className}`}>
+    <form
+      onSubmit={onSubmit}
+      onFocus={() => {
+        if (started.current) return;
+        started.current = true;
+        track("contact_form_start", { form: "contact" });
+      }}
+      className={`rounded-3xl p-6 text-left md:p-10 ${className}`}
+    >
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={LABEL}>
           회사명 *
