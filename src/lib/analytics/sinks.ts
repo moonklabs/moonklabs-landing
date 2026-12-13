@@ -42,7 +42,7 @@ export function initQueues(): void {
       window.dataLayer?.push(arguments as unknown as Record<string, unknown>);
     };
     window.gtag("js", new Date());
-    window.gtag("config", ga4, { send_page_view: false });
+    window.gtag("config", ga4);
   }
   if (metaPixel && !window.fbq) {
     window.fbq = createMetaStub();
@@ -68,11 +68,21 @@ const gtmSink: Sink = {
   },
 };
 
+let ga4FirstPageSeen = false;
+
 /** Direct GA4 via gtag. Only used when there is no GTM container. */
 const ga4Sink: Sink = {
   name: "ga4",
   track: (event, params) => window.gtag?.("event", event, params),
-  page: (path) => window.gtag?.("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title }),
+  // The first page view is the one `config` sends. `send_page_view: false` is not relied on: our GA4 property
+  // still sent it with that flag set, which counted every landing twice.
+  page: (path) => {
+    if (!ga4FirstPageSeen) {
+      ga4FirstPageSeen = true;
+      return;
+    }
+    window.gtag?.("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title });
+  },
 };
 
 /** Meta Pixel gets only what ad optimisation needs: page views and leads. */
