@@ -11,13 +11,25 @@ export const metadata: Metadata = {
 
 const EFFECTIVE_DATE = "2026년 12월 13일";
 
-const TOOLS: readonly { readonly enabled: boolean; readonly name: string; readonly purpose: string }[] = [
-  { enabled: Boolean(analyticsIds.gtm), name: "Google Tag Manager·Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석" },
-  { enabled: !analyticsIds.gtm && Boolean(analyticsIds.ga4), name: "Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석" },
-  { enabled: Boolean(analyticsIds.metaPixel), name: "Meta Pixel (Meta Platforms, Inc.)", purpose: "광고 성과 측정과 맞춤 광고" },
-  { enabled: Boolean(analyticsIds.posthogKey), name: "PostHog (PostHog Inc.)", purpose: "서비스 이용 분석과 화면 개선" },
-  { enabled: Boolean(analyticsIds.mixpanel), name: "Mixpanel (Mixpanel, Inc.)", purpose: "서비스 이용 분석" },
-].filter((tool) => tool.enabled);
+interface Tool {
+  readonly enabled: boolean;
+  readonly name: string;
+  readonly purpose: string;
+  /** The consent item on the banner that turns this tool on. */
+  readonly consent: "분석" | "광고";
+}
+
+const ALL_TOOLS: readonly Tool[] = [
+  { enabled: Boolean(analyticsIds.gtm), name: "Google Tag Manager·Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석", consent: "분석" },
+  { enabled: !analyticsIds.gtm && Boolean(analyticsIds.ga4), name: "Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석", consent: "분석" },
+  { enabled: Boolean(analyticsIds.metaPixel), name: "Meta Pixel (Meta Platforms, Inc.)", purpose: "광고 성과 측정과 맞춤 광고", consent: "광고" },
+  { enabled: Boolean(analyticsIds.posthogKey), name: "PostHog (PostHog Inc.)", purpose: "서비스 이용 분석과 화면 개선", consent: "분석" },
+  { enabled: Boolean(analyticsIds.mixpanel), name: "Mixpanel (Mixpanel, Inc.)", purpose: "서비스 이용 분석", consent: "분석" },
+];
+const TOOLS = ALL_TOOLS.filter((tool) => tool.enabled);
+const HAS_ADS = TOOLS.some((tool) => tool.consent === "광고");
+const MEASUREMENT = HAS_ADS ? "방문 통계와 광고 성과 측정" : "방문 통계";
+const CONSENT_ITEMS = HAS_ADS ? "«분석»과 «광고»를 나눠" : "«분석» 사용에";
 
 /** Listed only when at least one tool is configured, so the policy always matches what the site actually runs. */
 const behaviorSection: readonly { readonly title: string; readonly body: readonly string[] }[] =
@@ -27,11 +39,13 @@ const behaviorSection: readonly { readonly title: string; readonly body: readonl
         {
           title: "7. 방문 통계와 행태정보(쿠키 등)",
           body: [
-            "홈페이지 이용 현황을 파악하고 서비스를 개선하기 위해 아래 도구를 사용하며, 이 과정에서 쿠키·기기 식별자 등이 국외 서버로 전송될 수 있습니다.",
-            ...TOOLS.map((tool) => `· ${tool.name} — ${tool.purpose}`),
-            "수집 항목: 방문한 페이지, 체류 시간, 유입 경로(검색어·광고·링크), 기기·브라우저·대략적 지역 정보, 쿠키 식별자. 문의 양식의 회사명·이름·이메일·연락처·문의 내용은 이 도구들로 보내지 않으며, 문의가 접수되면 선택한 관심 제품·문의 유형만 통계에 포함합니다.",
+            "홈페이지 이용 현황을 파악하고 서비스를 개선하기 위해, 방문자가 동의한 경우에만 아래 도구를 사용합니다. 이 과정에서 쿠키·기기 식별자 등이 국외 서버로 전송될 수 있습니다.",
+            ...TOOLS.map((tool) => `· ${tool.name} — ${tool.purpose} (동의 항목: ${tool.consent})`),
+            "수집 항목: 방문한 페이지, 체류 시간, 유입 경로(검색어·광고·링크), 기기·브라우저·대략적 지역 정보, 쿠키 식별자. 문의 양식의 회사명·이름·이메일·연락처·문의 내용은 이 도구들로 보내지 않으며, 문의가 접수되면 선택한 관심 제품·문의 유형만 " + MEASUREMENT + "에 포함합니다.",
             "보유 기간은 각 도구의 설정에 따르며, 길어도 2년을 넘기지 않습니다.",
-            "거부 방법: 브라우저 설정에서 쿠키를 차단하거나 삭제할 수 있고, 브라우저의 ‘추적 안 함(Do Not Track)’ 또는 Global Privacy Control 신호를 켜면 이 홈페이지는 위 도구를 불러오지 않습니다.",
+            `동의와 거부: 첫 방문 때 ${CONSENT_ITEMS} 동의하거나 거부할 수 있습니다. 동의하기 전과 거부한 경우에는 위 도구를 불러오지 않으며, 선택은 이 브라우저에 저장됩니다.`,
+            "변경과 철회: 화면 아래 «측정 설정»에서 언제든 바꾸거나 철회할 수 있습니다. 철회하면 이후 전송을 멈추고 이 사이트의 측정 쿠키를 삭제합니다. 이미 전송된 기록의 삭제는 아래 문의처로 요청할 수 있습니다.",
+            "브라우저 설정: 쿠키를 차단하거나 삭제할 수 있고, ‘추적 안 함(Do Not Track)’ 또는 Global Privacy Control 신호를 켜면 이 홈페이지는 묻지 않고 위 도구를 불러오지 않습니다.",
           ],
         },
       ];
@@ -42,7 +56,7 @@ const sections: readonly { readonly title: string; readonly body: readonly strin
     body: [
       "수집 항목: 회사명, 이름, 이메일, 연락처(선택), 관심 제품·문의 유형, 문의 내용",
       "이용 목적: 도입·제휴 문의에 대한 확인, 상담, 회신",
-      `문의 양식 외에 별도의 개인정보를 수집하지 않으며, 이 홈페이지는 회원가입과 로그인 기능이 없습니다.${TOOLS.length > 0 ? " 방문 통계는 아래 7항에 따라 처리합니다." : ""}`,
+      `문의 양식 외에 별도의 개인정보를 수집하지 않으며, 이 홈페이지는 회원가입과 로그인 기능이 없습니다.${TOOLS.length > 0 ? ` ${MEASUREMENT}${HAS_ADS ? "은" : "는"} 동의한 경우에만 아래 7항에 따라 처리합니다.` : ""}`,
     ],
   },
   {
@@ -75,6 +89,22 @@ const sections: readonly { readonly title: string; readonly body: readonly strin
   },
 ];
 
+/**
+ * Shown last, below the contact point. It states what the site does and makes rights conditional on the law applying.
+ * Whether the GDPR applies, a representative, legal bases and transfer mechanisms are open legal questions that
+ * are deliberately not asserted here (see docs/analytics-consent.md).
+ */
+const europeLines: readonly string[] = [
+  `개인정보를 처리하는 곳은 대한민국에 있는 ${companyInfo.legalName}(${companyInfo.address})이며, 문의는 ${contactEmail}으로 받습니다.`,
+  TOOLS.length > 0
+    ? "문의 정보는 문의 양식에서 받은 동의에 따라, 측정 도구는 첫 방문 때 받은 동의에 따라 처리합니다."
+    : "문의 정보는 문의 양식에서 받은 동의에 따라 처리합니다.",
+  "EU·EEA의 GDPR 또는 영국의 UK GDPR이 적용되는 경우, 본인의 개인정보에 대해 열람, 정정, 삭제, 처리 제한, 처리 반대, 이동(사본 받기)을 요청할 수 있고 동의를 언제든 철회할 수 있습니다. 철회해도 철회 전에 이루어진 처리에는 영향이 없습니다.",
+  "같은 경우, 거주하는 나라의 개인정보 감독기관(영국은 Information Commissioner’s Office)에 불만을 제기할 수 있습니다.",
+  `개인정보는 대한민국으로 전송되며, ${TOOLS.length > 0 ? "3항과 7항" : "3항"}에 적은 사업자의 서버가 있는 다른 나라로도 전송될 수 있습니다.`,
+  "보유 기간은 위 항목에 적은 기간과 같습니다.",
+];
+
 export default function PrivacyPage() {
   return (
     <SiteShell>
@@ -103,6 +133,14 @@ export default function PrivacyPage() {
                 {contactEmail}
               </a>
             </p>
+          </div>
+          <div>
+            <h2 className="text-xl font-medium tracking-tight">EU·EEA·영국 거주자를 위한 안내</h2>
+            <div className="mt-3 space-y-2 text-mute">
+              {europeLines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           </div>
         </div>
       </section>
