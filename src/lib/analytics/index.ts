@@ -116,6 +116,8 @@ function applyChoice(next: Consent): void {
 export function saveConsent(next: Consent): void {
   storeConsent(next);
   applyChoice(next);
+  // Refusing also clears what an earlier visit left behind, e.g. cookies from before consent was asked.
+  removeTraces(configuredCategories.filter((category) => next[category] === false));
 }
 
 /** Follows a choice made in another tab, or while this page sat in the back/forward cache. */
