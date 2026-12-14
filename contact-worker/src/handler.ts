@@ -30,7 +30,8 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const defaultLimiter = createRateLimiter(RATE_LIMIT, RATE_WINDOW_MS);
 
-function allowedOrigin(req: Request, env: ContactEnv): string | null {
+/** The caller's origin when it is one of ours. Shared with geo.ts so both routes allow the same sites. */
+export function allowedOrigin(req: Request, env: Pick<ContactEnv, "ALLOWED_ORIGINS">): string | null {
   const origin = req.headers.get("origin");
   const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((value) => value.trim()).filter(Boolean);
   return origin && allowed.includes(origin) ? origin : null;

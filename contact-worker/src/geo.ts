@@ -3,18 +3,19 @@
  * asks here to decide who is shown the consent banner. Nothing from the request is read except the country and
  * the origin, nothing is stored, and the answer is never cached: it differs per visitor.
  */
+import { allowedOrigin } from "./handler";
+
 export interface GeoEnv {
   readonly ALLOWED_ORIGINS?: string;
 }
 
 export function handleGeo(request: Request, env: GeoEnv): Response {
-  const origin = request.headers.get("origin");
-  const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((value) => value.trim());
+  const origin = allowedOrigin(request, env);
   const headers: Record<string, string> = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     Vary: "Origin",
-    ...(origin && allowed.includes(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
   };
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
   const country = (request as Request & { cf?: { country?: unknown } }).cf?.country;

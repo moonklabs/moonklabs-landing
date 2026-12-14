@@ -40,7 +40,7 @@
 
 0. GTM 컨테이너를 가져와 게시합니다(아래).
 1. 문의 Worker를 먼저 배포합니다: `cd contact-worker && pnpm run deploy` (문의 접수와 같은 Worker입니다).
-2. 확인: `curl -H 'Origin: https://moonklabs.com' https://contact.moonklabs.com/geo`
+2. 확인: `curl -i -H 'Origin: https://moonklabs.com' https://contact.moonklabs.com/geo` — `Access-Control-Allow-Origin: https://moonklabs.com` 헤더와 `{"country":"KR"}` 같은 본문이 있어야 합니다. **헤더가 없으면 브라우저가 답을 읽지 못해 한국을 포함한 모두가 배너 대상이 됩니다.** `www`도 같은 방법으로 확인합니다.
 3. 그다음 main에 병합합니다. 순서가 바뀌면 `/geo`가 404라 **모든 방문자가 배너 대상**이 됩니다(측정이 더 나가지는 않습니다).
 
 ## 로컬에서 나라 바꿔 시험하기
@@ -59,10 +59,11 @@ python3 -m http.server -d out 8801
 
 > **컨테이너를 게시하기 전에는 병합하지 않습니다.** 병합하면 직접 `gtag.js`가 꺼지고 GA4는 컨테이너로만 나갑니다.
 
-- 운영 배포의 GTM ID는 `.github/workflows/deploy-amplify.yml`의 기본값입니다. 저장소 변수 `NEXT_PUBLIC_GTM_ID`를 넣으면 그 값이 우선합니다.
-- 배포는 게시된 컨테이너에 GA4 ID가 없으면 빌드 전에 멈춥니다. 사이트는 직전 버전 그대로 남습니다. 태그의 동작이나 동의 조건까지 검사하지는 않습니다.
+- 운영 배포의 GTM ID는 `.github/workflows/deploy-amplify.yml`의 기본값입니다. 저장소 변수 `NEXT_PUBLIC_GTM_ID`를 넣으면 그 값이 우선합니다. **변수를 비워 두는 것으로는 GTM을 끌 수 없고, 끄려면 워크플로의 기본값을 지워야 합니다.**
+- 배포는 게시된 컨테이너에 GA4 ID가 없으면 빌드 전에 멈춥니다. 사이트는 직전 버전 그대로 남습니다. **게시 전에 병합하면 게시할 때까지 다른 변경의 배포도 모두 멈춥니다.** 태그의 동작이나 동의 조건까지 검사하지는 않습니다.
 - 가져오기: GTM 관리 > 컨테이너 가져오기 > `gtm/moonklabs-web-container.json` > 기존 작업공간, «병합». **콘솔에서 가져오기를 시험하지 않았습니다.** 실패하면 아래 목록대로 직접 만듭니다.
 - 가져온 뒤 미리보기에서 화면 이동당 `page_view` 1회를 확인하고 게시합니다.
+- `gtag.js`는 적중을 `google-analytics.com`과 `google.com` 두 곳에 보냅니다. 네트워크 탭에서 `page_view`가 2건으로 보여도 중복 집계가 아닙니다(직접 설치에서 확인, 컨테이너 경로는 게시 전이라 확인 못 함).
 - 모든 GA4 태그에는 «추가 동의: `analytics_storage`»를 걸었습니다.
 - **Meta Pixel 태그는 컨테이너에 없습니다.** 픽셀은 사이트 코드가 설정값(`NEXT_PUBLIC_META_PIXEL_ID`)으로 직접 불러오고 «광고» 동의를 따릅니다. 컨테이너에도 넣으면 `PageView`·`Lead`가 두 번 잡히고, «광고»만 동의한 방문자는 GTM이 없어 컨테이너 태그가 나가지 않습니다.
 
