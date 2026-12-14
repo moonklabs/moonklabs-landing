@@ -3,10 +3,11 @@
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { useEffect } from "react";
-import { analyticsIds } from "@/app/site-config";
+import { analyticsIds, geoEndpoint } from "@/app/site-config";
 import ConsentBanner from "@/components/ConsentBanner";
-import { pageView, rememberLanding, track, watchStoredConsent } from "@/lib/analytics";
-import { isGranted } from "@/lib/analytics/consent";
+import { configuredCategories, pageView, rememberLanding, track, watchStoredConsent } from "@/lib/analytics";
+import { getConsentState, isGranted, setConsentState } from "@/lib/analytics/consent";
+import { fetchRegion } from "@/lib/analytics/region";
 import { useConsent } from "@/lib/analytics/use-consent";
 
 const { gtm, ga4, metaPixel } = analyticsIds;
@@ -32,8 +33,9 @@ function outboundParams(anchor: HTMLAnchorElement): Record<string, string> | nul
 }
 
 /**
- * Asks for consent, loads only the allowed tools, and reports page views on every route and outbound clicks.
- * No measurement script is in the page until its category is granted.
+ * Looks up the visitor's region, asks for consent where required, loads only the allowed tools, and reports page
+ * views on every route and outbound clicks. The HTML is the same for every country and carries no measurement
+ * script; scripts are added in the browser once the region or a stored answer allows them.
  */
 export default function Analytics() {
   const pathname = usePathname();
@@ -42,6 +44,12 @@ export default function Analytics() {
   useEffect(() => {
     rememberLanding();
     return watchStoredConsent();
+  }, []);
+
+  useEffect(() => {
+    // Nothing to decide without a tool, or when the browser already refuses.
+    if (configuredCategories.length === 0 || getConsentState().blockedByBrowser) return;
+    void fetchRegion(geoEndpoint).then((region) => setConsentState({ region }));
   }, []);
 
   useEffect(() => {

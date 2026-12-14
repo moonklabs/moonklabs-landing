@@ -45,6 +45,19 @@ export function limitToConfigured(consent: Consent, configured: readonly Categor
   return Object.fromEntries(configured.filter((c) => consent[c] !== undefined).map((c) => [c, consent[c] as boolean]));
 }
 
+/** "pending" until the visitor's country is known. */
+export type RegionState = "pending" | "optin" | "optout";
+
+/**
+ * What may run right now. A stored answer always wins. Without one, a category is on only outside the banner
+ * region, and only for a visitor who has refused nothing: a refusal given when fewer tools were offered also
+ * covers the ones added since.
+ */
+export function effectiveConsent(stored: Consent, region: RegionState): Readonly<Record<Category, boolean>> {
+  const byDefault = region === "optout" && !Object.values(stored).includes(false);
+  return { analytics: stored.analytics ?? byDefault, ads: stored.ads ?? byDefault };
+}
+
 /** Google Consent Mode v2 signals. */
 export function consentSignals(consent: Consent): Readonly<Record<string, "granted" | "denied">> {
   const signal = (granted: boolean | undefined) => (granted ? "granted" : "denied");
@@ -63,4 +76,15 @@ const COOKIE_PATTERNS: Readonly<Record<Category, RegExp>> = {
 
 export function isMeasurementCookie(name: string, category: Category): boolean {
   return COOKIE_PATTERNS[category].test(name);
+}
+
+/** `document.cookie` writes that delete the revoked categories' cookies, on the host and every parent domain. */
+export function cookieExpiries(cookieHeader: string, hostname: string, revoked: readonly Category[]): readonly string[] {
+  // Tools set their cookies on the registrable domain.
+  const domains = ["", ...hostname.split(".").map((_, i, parts) => parts.slice(i).join("."))];
+  return cookieHeader
+    .split("; ")
+    .map((pair) => pair.split("=")[0])
+    .filter((name) => revoked.some((category) => isMeasurementCookie(name, category)))
+    .flatMap((name) => domains.map((domain) => `${name}=; Max-Age=0; path=/${domain ? `; domain=${domain}` : ""}`));
 }

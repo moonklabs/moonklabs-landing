@@ -1,8 +1,10 @@
 import { analyticsIds } from "@/app/site-config";
 import { consentSignals, type Consent } from "./consent-core";
+import { createPageReporter, loadersFor } from "./routing";
 import type { EventParams, MetaQueue, Sink } from "./types";
 
 const { gtm, ga4, metaPixel, posthogKey, posthogHost, mixpanel } = analyticsIds;
+const loaders = loadersFor(analyticsIds);
 
 /** Runs after the page has settled so analytics never competes with first paint. */
 function whenIdle(): Promise<void> {
@@ -62,7 +64,6 @@ function disableGa(): void {
 }
 
 let gtmStarted = false;
-let gtmFirstPageSeen = false;
 
 /** GTM: one dataLayer event per call. GA4, ads tags etc. are wired inside the container. */
 const gtmSink: Sink = {
@@ -77,20 +78,13 @@ const gtmSink: Sink = {
     window.dataLayer?.push({ "gtm.start": Date.now(), event: "gtm.js" });
   },
   track: (event, params) => (window.dataLayer ??= []).push({ event, ...params }),
-  // The first page is covered by GTM's own "All Pages" trigger. Use this event (not History Change)
+  // The first page is covered by the container's Google tag. Use this event (not History Change)
   // as the trigger for page views on later routes.
-  page: (path) => {
-    if (!gtmFirstPageSeen) {
-      gtmFirstPageSeen = true;
-      return;
-    }
-    (window.dataLayer ??= []).push({ event: "route_change", page_path: path });
-  },
+  page: createPageReporter((path) => (window.dataLayer ??= []).push({ event: "route_change", page_path: path })),
   stop: disableGa,
 };
 
 let ga4Started = false;
-let ga4FirstPageSeen = false;
 
 /** Direct GA4 via gtag. Only used when there is no GTM container. */
 const ga4Sink: Sink = {
@@ -108,13 +102,9 @@ const ga4Sink: Sink = {
   track: (event, params) => window.gtag?.("event", event, params),
   // The first page view is the one `config` sends. `send_page_view: false` is not relied on: our GA4 property
   // still sent it with that flag set, which counted every landing twice.
-  page: (path) => {
-    if (!ga4FirstPageSeen) {
-      ga4FirstPageSeen = true;
-      return;
-    }
-    window.gtag?.("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title });
-  },
+  page: createPageReporter((path) =>
+    window.gtag?.("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title }),
+  ),
   stop: disableGa,
 };
 
@@ -133,9 +123,10 @@ const metaSink: Sink = {
     window.fbq("set", "autoConfig", false, metaPixel);
     window.fbq("init", metaPixel);
   },
-  track: (event, params) => {
+  // The event name only: nothing typed or chosen in the form goes to the pixel.
+  track: (event) => {
     const standard = META_EVENTS[event];
-    if (standard) window.fbq?.("track", standard, { content_name: String(params.interest ?? "") });
+    if (standard) window.fbq?.("track", standard);
   },
   page: () => window.fbq?.("track", "PageView"),
   stop: () => window.fbq?.("consent", "revoke"),
@@ -200,9 +191,9 @@ const mixpanelSink: Sink = {
 
 /** Sinks for the tools that have an ID configured. Whether they may run is up to consent (see index.ts). */
 export const configuredSinks: readonly Sink[] = [
-  gtm ? gtmSink : null,
-  !gtm && ga4 ? ga4Sink : null,
-  metaPixel ? metaSink : null,
+  loaders.gtm ? gtmSink : null,
+  loaders.gtag ? ga4Sink : null,
+  loaders.pixel ? metaSink : null,
   posthogKey ? posthogSink : null,
   mixpanel ? mixpanelSink : null,
 ].filter((sink): sink is Sink => sink !== null);

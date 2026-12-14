@@ -1,10 +1,13 @@
-import { parseConsent, serializeConsent, type Category, type Consent } from "./consent-core";
+import { effectiveConsent, parseConsent, serializeConsent, type Category, type Consent, type RegionState } from "./consent-core";
 
-/** The visitor's choice, kept in this browser. Nothing is measured until a category is granted. */
+/** The visitor's choice, kept in this browser. What runs without one depends on the region (see effectiveConsent). */
 const STORAGE_KEY = "mk_consent";
 
 export interface ConsentState {
+  /** Only what the visitor answered. Defaults are never stored. */
   readonly consent: Consent;
+  /** Looked up once per page load and kept in memory only. */
+  readonly region: RegionState;
   /** Do Not Track or Global Privacy Control is on: every category counts as refused and nothing is asked. */
   readonly blockedByBrowser: boolean;
   /** The footer «측정 설정» was clicked. */
@@ -42,7 +45,7 @@ export function storeConsent(consent: Consent): void {
 
 /** Client only. */
 export function getConsentState(): ConsentState {
-  state ??= { consent: readStoredConsent(), blockedByBrowser: browserRefuses(), settingsOpen: false };
+  state ??= { consent: readStoredConsent(), region: "pending", blockedByBrowser: browserRefuses(), settingsOpen: false };
   return state;
 }
 
@@ -58,8 +61,8 @@ export function subscribeConsent(listener: () => void): () => void {
 
 export function isGranted(category: Category): boolean {
   if (typeof window === "undefined") return false;
-  const { consent, blockedByBrowser } = getConsentState();
-  return !blockedByBrowser && consent[category] === true;
+  const { consent, region, blockedByBrowser } = getConsentState();
+  return !blockedByBrowser && effectiveConsent(consent, region)[category];
 }
 
 export function openConsentSettings(): void {
