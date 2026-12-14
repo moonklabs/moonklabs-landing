@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ConsentSettingsButton from "@/components/ConsentSettingsButton";
 import { companyInfo, contactEmail, footerGroups, type NavLink } from "@/app/site-config";
 
 const COPYRIGHT_YEAR = 2026;
@@ -56,7 +57,10 @@ export default function Footer() {
               {contactEmail}
             </a>
           </p>
-          <p className="pt-2">© {COPYRIGHT_YEAR} Moonklabs Co., Ltd. All rights reserved.</p>
+          <p>
+            <ConsentSettingsButton />
+          </p>
+          <p className="pt-2">© {COPYRIGHT_YEAR} {companyInfo.legalNameEn} All rights reserved.</p>
         </div>
       </div>
     </footer>

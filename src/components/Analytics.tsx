@@ -2,9 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import Script from "next/script";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { analyticsIds } from "@/app/site-config";
-import { attribution, initQueues, pageView, track, trackingAllowed } from "@/lib/analytics";
+import ConsentBanner from "@/components/ConsentBanner";
+import { pageView, rememberLanding, track, watchStoredConsent } from "@/lib/analytics";
+import { isGranted } from "@/lib/analytics/consent";
+import { useConsent } from "@/lib/analytics/use-consent";
 
 const { gtm, ga4, metaPixel } = analyticsIds;
 
@@ -28,25 +31,25 @@ function outboundParams(anchor: HTMLAnchorElement): Record<string, string> | nul
   return { link_domain: url.hostname, link_url: url.origin + url.pathname, product: PRODUCT_HOSTS[url.hostname] ?? "other" };
 }
 
-const subscribeNever = (): (() => void) => () => undefined;
-
-/** Loads the configured analytics tools, reports page views on every route, and reports outbound clicks. */
+/**
+ * Asks for consent, loads only the allowed tools, and reports page views on every route and outbound clicks.
+ * No measurement script is in the page until its category is granted.
+ */
 export default function Analytics() {
   const pathname = usePathname();
-  // false on the server and during hydration, then the real answer on the client.
-  const allowed = useSyncExternalStore(subscribeNever, trackingAllowed, () => false);
-  const lastPath = useRef<string | null>(null);
+  const state = useConsent();
 
   useEffect(() => {
-    if (!allowed || lastPath.current === pathname) return;
-    initQueues();
-    if (lastPath.current === null) attribution();
-    lastPath.current = pathname;
-    pageView(pathname);
-  }, [allowed, pathname]);
+    rememberLanding();
+    return watchStoredConsent();
+  }, []);
 
   useEffect(() => {
-    if (!allowed) return;
+    if (state) pageView(pathname);
+  }, [state, pathname]);
+
+  useEffect(() => {
+    // track() drops the event unless a tool is allowed at the time of the click.
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       if (!(anchor instanceof HTMLAnchorElement)) return;
@@ -55,14 +58,17 @@ export default function Analytics() {
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [allowed]);
+  }, []);
 
-  if (!allowed) return null;
+  if (!state) return null;
+  const analytics = isGranted("analytics");
+  const ads = isGranted("ads");
   return (
     <>
-      {gtm ? <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtm}`} strategy="lazyOnload" /> : null}
-      {!gtm && ga4 ? <Script id="ga4" src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} strategy="lazyOnload" /> : null}
-      {metaPixel ? <Script id="meta-pixel" src="https://connect.facebook.net/en_US/fbevents.js" strategy="lazyOnload" /> : null}
+      {analytics && gtm ? <Script id="gtm" src={`https://www.googletagmanager.com/gtm.js?id=${gtm}`} strategy="lazyOnload" /> : null}
+      {analytics && !gtm && ga4 ? <Script id="ga4" src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} strategy="lazyOnload" /> : null}
+      {ads && metaPixel ? <Script id="meta-pixel" src="https://connect.facebook.net/en_US/fbevents.js" strategy="lazyOnload" /> : null}
+      <ConsentBanner state={state} />
     </>
   );
 }
