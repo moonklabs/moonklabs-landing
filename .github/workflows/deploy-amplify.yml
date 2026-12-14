@@ -19,6 +19,8 @@ jobs:
       AWS_REGION: ${{ vars.AWS_REGION }}
       AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
       AMPLIFY_BRANCH: ${{ vars.AMPLIFY_BRANCH }}
+      # The repository variable wins when set. The import file for this container is in gtm/.
+      GTM_ID: ${{ vars.NEXT_PUBLIC_GTM_ID || 'GTM-KBCQR6LX' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -28,6 +30,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      # With a GTM ID, GA4 goes out only through the container. Stop here if the published container has no
+      # tag for our GA4 ID, so a deploy cannot silently end measurement (docs/analytics-consent.md).
+      - name: Check that the GTM container carries GA4
+        env:
+          GA4_ID: ${{ vars.NEXT_PUBLIC_GA4_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$GTM_ID" ] || [ -z "$GA4_ID" ]; then exit 0; fi
+          curl --fail --silent --show-error "https://www.googletagmanager.com/gtm.js?id=$GTM_ID" -o "$RUNNER_TEMP/gtm.js"
+          grep -q "$GA4_ID" "$RUNNER_TEMP/gtm.js" || { echo "::error::$GTM_ID has no published tag for $GA4_ID. Publish the container, then re-run this deploy."; exit 1; }
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -44,7 +58,7 @@ jobs:
 
       - name: Build static export
         env:
-          NEXT_PUBLIC_GTM_ID: ${{ vars.NEXT_PUBLIC_GTM_ID }}
+          NEXT_PUBLIC_GTM_ID: ${{ env.GTM_ID }}
           NEXT_PUBLIC_GA4_ID: ${{ vars.NEXT_PUBLIC_GA4_ID }}
           NEXT_PUBLIC_META_PIXEL_ID: ${{ vars.NEXT_PUBLIC_META_PIXEL_ID }}
           NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.NEXT_PUBLIC_POSTHOG_KEY }}

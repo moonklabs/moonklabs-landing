@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   consentSignals,
+  cookieExpiries,
+  effectiveConsent,
   decideAll,
   isDecisionNeeded,
   isMeasurementCookie,
@@ -68,4 +70,39 @@ test("a grant for a category with no tool is not used", () => {
   assert.deepEqual(limitToConfigured(saved, ["analytics"]), { analytics: true });
   assert.equal(consentSignals(limitToConfigured(saved, ["analytics"])).ad_storage, "denied");
   assert.deepEqual(limitToConfigured(saved, ["analytics", "ads"]), saved);
+});
+
+test("nothing is granted by default while the region is unknown or needs consent", () => {
+  for (const region of ["pending", "optin"]) assert.deepEqual(effectiveConsent({}, region), { analytics: false, ads: false }, region);
+});
+
+test("outside the banner region both categories are on until turned off", () => {
+  assert.deepEqual(effectiveConsent({}, "optout"), { analytics: true, ads: true });
+});
+
+test("a stored answer wins in every region", () => {
+  assert.deepEqual(effectiveConsent({ analytics: true, ads: false }, "optin"), { analytics: true, ads: false });
+  assert.deepEqual(effectiveConsent({ analytics: false, ads: false }, "optout"), { analytics: false, ads: false });
+});
+
+test("an earlier refusal is not overridden by a category that was not asked then", () => {
+  // Stored by the banner that offered only statistics. Turning the pixel on must not reach these visitors.
+  assert.deepEqual(effectiveConsent({ analytics: false }, "optout"), { analytics: false, ads: false });
+  assert.deepEqual(effectiveConsent({ analytics: true }, "optout"), { analytics: true, ads: true });
+});
+
+test("turning measurement off deletes _ga and _fbp on the registrable domain", () => {
+  const header = "_ga=1; _ga_ABC=2; _fbp=3; keep=4";
+  for (const host of ["moonklabs.com", "www.moonklabs.com"]) {
+    const writes = cookieExpiries(header, host, ["analytics", "ads"]);
+    for (const name of ["_ga", "_ga_ABC", "_fbp"]) {
+      assert.ok(writes.includes(`${name}=; Max-Age=0; path=/; domain=moonklabs.com`), `${host} ${name}`);
+    }
+    assert.ok(writes.every((write) => !write.startsWith("keep=")));
+  }
+});
+
+test("only the revoked category's cookies are deleted", () => {
+  const writes = cookieExpiries("_ga=1; _fbp=2", "moonklabs.com", ["ads"]);
+  assert.ok(writes.length > 0 && writes.every((write) => write.startsWith("_fbp=")));
 });

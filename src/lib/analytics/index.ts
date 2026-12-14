@@ -1,6 +1,6 @@
 import { configuredSinks, syncGoogleConsent } from "./sinks";
 import { getConsentState, isGranted, readStoredConsent, setConsentState, storeConsent } from "./consent";
-import { isMeasurementCookie, limitToConfigured, revokedCategories, type Category, type Consent } from "./consent-core";
+import { cookieExpiries, effectiveConsent, limitToConfigured, revokedCategories, type Category, type Consent } from "./consent-core";
 import type { EventParams, Sink } from "./types";
 
 export type { EventParams } from "./types";
@@ -20,7 +20,8 @@ export const configuredCompanies: readonly string[] = [...new Set(configuredSink
 function liveSinks(): readonly Sink[] {
   const sinks = configuredSinks.filter((sink) => isGranted(sink.category));
   if (sinks.length === 0) return sinks;
-  syncGoogleConsent(limitToConfigured(getConsentState().consent, configuredCategories));
+  const { consent, region } = getConsentState();
+  syncGoogleConsent(limitToConfigured(effectiveConsent(consent, region), configuredCategories));
   for (const sink of sinks) sink.start();
   return sinks;
 }
@@ -80,14 +81,7 @@ export function attribution(): EventParams {
 }
 
 function removeTraces(revoked: readonly Category[]): void {
-  const host = window.location.hostname;
-  // Tools set their cookies on the registrable domain, so expire them on the host and every parent.
-  const domains = ["", ...host.split(".").map((_, i, parts) => parts.slice(i).join("."))];
-  for (const pair of document.cookie.split("; ")) {
-    const name = pair.split("=")[0];
-    if (!revoked.some((category) => isMeasurementCookie(name, category))) continue;
-    for (const domain of domains) document.cookie = `${name}=; Max-Age=0; path=/${domain ? `; domain=${domain}` : ""}`;
-  }
+  for (const write of cookieExpiries(document.cookie, window.location.hostname, revoked)) document.cookie = write;
   if (!revoked.includes("analytics")) return;
   try {
     for (const storage of [localStorage, sessionStorage]) {
@@ -111,7 +105,9 @@ function withdraw(revoked: readonly Category[]): void {
 }
 
 function applyChoice(next: Consent): void {
-  const revoked = revokedCategories(getConsentState().consent, next);
+  // Compared as they apply, so turning off a default-on tool counts as withdrawing it.
+  const { consent, region } = getConsentState();
+  const revoked = revokedCategories(effectiveConsent(consent, region), effectiveConsent(next, region));
   if (revoked.length > 0) withdraw(revoked);
   else setConsentState({ consent: next, settingsOpen: false });
 }

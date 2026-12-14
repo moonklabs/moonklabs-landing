@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { configuredCategories, configuredCompanies, configuredTools, saveConsent } from "@/lib/analytics";
 import { setConsentState, type ConsentState } from "@/lib/analytics/consent";
-import { decideAll, isDecisionNeeded, type Category, type Consent } from "@/lib/analytics/consent-core";
+import { decideAll, effectiveConsent, isDecisionNeeded, type Category, type Consent, type RegionState } from "@/lib/analytics/consent-core";
 
 const LABELS: Readonly<Record<Category, { readonly name: string; readonly purpose: string }>> = {
   analytics: { name: "분석", purpose: "방문 통계" },
@@ -55,22 +55,40 @@ function useStayClear(ref: RefObject<HTMLElement | null>, yieldToContact: boolea
   }, [ref, yieldToContact, pathname]);
 }
 
-/** Asks on the first visit, and again from the footer «측정 설정» to change or withdraw. */
+/**
+ * Asks on the first visit in the banner region. The footer «측정 설정» opens it everywhere, to change or turn off.
+ */
 export default function ConsentBanner({ state }: { readonly state: ConsentState }) {
-  const { consent, blockedByBrowser, settingsOpen } = state;
-  const asking = !blockedByBrowser && isDecisionNeeded(consent, configuredCategories);
+  const { consent, region, blockedByBrowser, settingsOpen } = state;
+  const asking = !blockedByBrowser && region === "optin" && isDecisionNeeded(consent, configuredCategories);
   if (configuredCategories.length === 0 || (!asking && !settingsOpen)) return null;
-  return <Panel key={String(settingsOpen)} consent={consent} blocked={blockedByBrowser} settingsOpen={settingsOpen} />;
+  // Remounted when the region arrives, so the checkboxes start from what is actually running.
+  return <Panel key={`${settingsOpen}-${region}`} consent={consent} region={region} blocked={blockedByBrowser} settingsOpen={settingsOpen} />;
 }
 
-function Panel({ consent, blocked, settingsOpen }: { readonly consent: Consent; readonly blocked: boolean; readonly settingsOpen: boolean }) {
+interface PanelProps {
+  readonly consent: Consent;
+  readonly region: RegionState;
+  readonly blocked: boolean;
+  readonly settingsOpen: boolean;
+}
+
+function Panel({ consent, region, blocked, settingsOpen }: PanelProps) {
   const ref = useRef<HTMLElement>(null);
   const [choosing, setChoosing] = useState(settingsOpen);
-  const [draft, setDraft] = useState<Consent>(consent);
+  const applied = effectiveConsent(consent, region);
+  const [draft, setDraft] = useState<Consent>(applied);
   // Opened on purpose from the footer: stay visible even over a button.
   useStayClear(ref, !settingsOpen, usePathname());
   const close = () => setConsentState({ settingsOpen: false });
   const purposes = configuredCategories.map((category) => LABELS[category].purpose).join(", ");
+  const measuring = configuredCategories.some((category) => applied[category]);
+  const status =
+    region === "optin" && isDecisionNeeded(consent, configuredCategories)
+      ? "동의하기 전에는 측정하지 않습니다."
+      : measuring
+        ? "지금 측정하고 있으며, «거부»를 누르면 멈춥니다."
+        : "지금은 측정하지 않습니다.";
 
   return (
     <section ref={ref} aria-label="측정 설정" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
@@ -80,7 +98,9 @@ function Panel({ consent, blocked, settingsOpen }: { readonly consent: Consent; 
             <p>브라우저의 ‘추적 안 함’ 또는 Global Privacy Control 신호가 켜져 있어 측정 도구를 불러오지 않습니다.</p>
           ) : (
             <>
-              <p className="text-fg">{purposes}에 쿠키를 씁니다. 동의하기 전에는 측정하지 않습니다.</p>
+              <p className="text-fg">
+                {purposes}에 쿠키를 씁니다. {status}
+              </p>
               <p>도구: {configuredTools.join(", ")}</p>
               <p>받는 회사: {configuredCompanies.join(", ")}</p>
               <p>철회: 화면 아래 «측정 설정»에서 언제든</p>

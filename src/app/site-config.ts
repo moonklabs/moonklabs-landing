@@ -46,6 +46,12 @@ export const mkbotUrl = "https://mkbot.ai";
 export const beejetUrl = "https://beejet.ai";
 /** Inquiry endpoint (the Worker in contact-worker/). Override for local testing with NEXT_PUBLIC_CONTACT_ENDPOINT. */
 export const contactEndpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT ?? "https://contact.moonklabs.com/contact";
+/**
+ * Tells the site which country a visitor is in (GET, returns {"country":"KR"}), to decide who sees the consent
+ * banner. Read at build time only: there is no switch in the deployed site, and the deploy workflow does not
+ * pass the variable. Set NEXT_PUBLIC_GEO_ENDPOINT for local builds to try another country (docs/analytics-consent.md).
+ */
+export const geoEndpoint = process.env.NEXT_PUBLIC_GEO_ENDPOINT ?? "https://contact.moonklabs.com/geo";
 /** Must match INTERESTS in contact-worker/src/contact.ts. */
 export const contactInterests = ["MKbot.ai", "Beejet", "장사왕", "Sprintable", "기업 맞춤 Agent 자동화", "제휴 문의", "기타"] as const;
 export const githubUrl = "https://github.com/moonklabs";
