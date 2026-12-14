@@ -18,6 +18,8 @@ interface Tool {
   readonly purpose: string;
   readonly items: string;
   readonly country: string;
+  /** Who receives the data abroad and how to reach them. */
+  readonly recipient?: string;
   /** The consent item on the banner that turns this tool on. */
   readonly consent: "분석" | "광고";
 }
@@ -25,10 +27,18 @@ interface Tool {
 const VISIT_ITEMS = "방문한 페이지, 체류 시간, 유입 경로(검색어·광고·링크), 기기·브라우저·대략적 지역 정보, IP 주소, 쿠키 식별자";
 const AD_ITEMS = "방문한 페이지 주소, 유입 경로, 기기·브라우저 정보, IP 주소, 쿠키 식별자(_fbp·_fbc), 문의를 접수했다는 사실";
 
+/**
+ * From Meta's own pages, read 2026-12-14: the address from facebook.com/legal/terms/businesstools, the agent in Korea
+ * from facebook.com/privacy/policy/?section_id=16-HowToContactUs, the countries (below) from
+ * facebook.com/privacy/policy/?subpage=9.subpage.2-WhereIsInformationTransferred.
+ */
+const META_RECIPIENT =
+  "Meta Platforms, Inc.(1 Meta Way, Menlo Park, CA 94025, USA), 국내 대리인 메타커뮤니케이션에이전트 유한회사(서울특별시 강남구 테헤란로 534, 20층, 02-732-2947, korealocalagent@support.facebook.com)";
+
 const ALL_TOOLS: readonly Tool[] = [
   { enabled: Boolean(analyticsIds.gtm), name: "Google Tag Manager·Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석", items: VISIT_ITEMS, country: "미국 등", consent: "분석" },
   { enabled: !analyticsIds.gtm && Boolean(analyticsIds.ga4), name: "Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석", items: VISIT_ITEMS, country: "미국 등", consent: "분석" },
-  { enabled: Boolean(analyticsIds.metaPixel), name: "Meta Pixel (Meta Platforms, Inc.)", purpose: "광고 성과 측정과 맞춤 광고", items: AD_ITEMS, country: "미국 등", consent: "광고" },
+  { enabled: Boolean(analyticsIds.metaPixel), name: "Meta Pixel (Meta Platforms, Inc.)", purpose: "광고 성과 측정과 맞춤 광고", items: AD_ITEMS, country: "미국, 아일랜드, 덴마크, 스웨덴 등", recipient: META_RECIPIENT, consent: "광고" },
   { enabled: Boolean(analyticsIds.posthogKey), name: "PostHog (PostHog Inc.)", purpose: "서비스 이용 분석과 화면 개선", items: VISIT_ITEMS, country: "미국 또는 EU", consent: "분석" },
   { enabled: Boolean(analyticsIds.mixpanel), name: "Mixpanel (Mixpanel, Inc.)", purpose: "서비스 이용 분석", items: VISIT_ITEMS, country: "미국 등", consent: "분석" },
 ];
@@ -48,7 +58,7 @@ const behaviorSection: readonly { readonly title: string; readonly body: readonl
           title: "7. 방문 통계와 행태정보(쿠키 등)",
           body: [
             "홈페이지 이용 현황을 파악하고 서비스를 개선하기 위해 아래 도구를 사용합니다. 이 과정에서 쿠키·기기 식별자 등이 국외 서버로 전송됩니다.",
-            ...TOOLS.map((tool) => `· ${tool.name} — 목적: ${tool.purpose} / 수집 항목: ${tool.items} / 처리 국가: ${tool.country} / 동의 항목: ${tool.consent}`),
+            ...TOOLS.map((tool) => `· ${tool.name} — 목적: ${tool.purpose} / 수집 항목: ${tool.items} / 처리 국가: ${tool.country} / 동의 항목: ${tool.consent}${tool.recipient ? ` / 받는 자와 연락처: ${tool.recipient}` : ""}`),
             "문의 양식의 회사명·이름·이메일·연락처·문의 내용은 이 도구들로 보내지 않습니다. 문의가 접수되면 " + (HAS_ADS ? "방문 통계에는 선택한 관심 제품·문의 유형을 함께 보내고, 광고 성과 측정에는 접수했다는 사실만 보냅니다." : "방문 통계에 선택한 관심 제품·문의 유형을 함께 보냅니다."),
             "보유 기간은 각 도구의 설정에 따르며, 길어도 2년을 넘기지 않습니다.",
             `접속 지역에 따른 차이: ${BANNER_REGION}에서 접속했거나 나라를 확인할 수 없는 경우에는 첫 방문 때 ${CONSENT_ITEMS} 동의하거나 거부할 수 있고, 동의하기 전에는 위 도구를 불러오지 않습니다. 그 밖의 지역(대한민국 포함)에서는 방문하면 위 도구를 바로 사용하며, 화면 아래 «측정 설정»에서 끌 수 있습니다.`,
