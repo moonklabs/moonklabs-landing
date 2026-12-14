@@ -23,6 +23,8 @@ export const contactEmail = "hello@moonklabs.com";
 /** 사업자 정보. 장사왕·MKbot.ai 사이트 푸터와 동일한 값입니다. */
 export const companyInfo = {
   legalName: "(주) 뭉클랩",
+  /** 영문 법인명. 브랜드 표기(Moonklabs)와 도메인(moonklabs.com)과는 다릅니다. */
+  legalNameEn: "Moongclelabs Co., Ltd.",
   ceo: "윤도선",
   businessNumber: "488-88-02579",
   address: "경기도 고양시 일산동구 무궁화로 20-38(로데오탑빌딩), 502호",
