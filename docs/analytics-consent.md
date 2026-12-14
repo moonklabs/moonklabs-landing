@@ -87,13 +87,13 @@ python3 -m http.server -d out 8801
 
 - 픽셀 ID `2276311219901252`(«뭉클랩» 비즈니스). 저장소 변수 `NEXT_PUBLIC_META_PIXEL_ID`에는 **배포 승인 때** 넣습니다.
 - 자동 고급 매칭은 콘솔 설정이라 코드로 막을 수 없습니다. 2026-12-14 공개 설정(`signals/config/2276311219901252`)에 `AutomaticMatching`은 없었습니다.
-- 같은 공개 설정에 `InferredEvents`(자동 이벤트)는 켜져 있습니다. 사이트 코드의 `autoConfig=false`가 막고, 로컬 시험에서 `PageView`·`Lead` 외 이벤트는 없었습니다.
+- 같은 공개 설정에 `InferredEvents`(자동 이벤트)는 켜져 있습니다. 사이트 코드는 `autoConfig=false`를 걸며, 로컬 시험(문의 접수·버튼 몇 개)에서 `PageView`·`Lead` 외 이벤트는 보이지 않았습니다. 이 값이 이벤트 관리자의 자동 이벤트 설정과 같은 것인지는 확인하지 못했습니다.
 - 실제 ID로 로컬 시험할 때는 `facebook.com` 요청을 모두 차단합니다. 안 막으면 시험 기록이 운영 픽셀에 남습니다.
 
 ## /privacy
 
 - 7항: 도구별 이름·목적·수집 항목·처리 국가·동의 항목, 지역에 따른 차이, 나라 확인 방법, 거부·철회. ID가 있는 도구만 나옵니다.
-- Meta의 받는 자·연락처·국가(2026-12-14 확인, 바뀌면 `src/app/privacy/page.tsx`의 `META_RECIPIENT`를 고칩니다): [비즈니스 도구 약관](https://www.facebook.com/legal/terms/businesstools), [문의 방법·국내 대리인](https://www.facebook.com/privacy/policy/?section_id=16-HowToContactUs), [이전 위치](https://www.facebook.com/privacy/policy/?subpage=9.subpage.2-WhereIsInformationTransferred)
+- Meta의 받는 자·연락처·국가(2026-12-14 확인, 바뀌면 `src/app/privacy/page.tsx`의 `META_RECIPIENT`를 고칩니다): [비즈니스 도구 약관](https://www.facebook.com/legal/terms/businesstools), [문의 방법(개인정보 문의 주소)·국내 대리인](https://www.facebook.com/privacy/policy/?section_id=16-HowToContactUs), [이전 위치](https://www.facebook.com/privacy/policy/?subpage=9.subpage.2-WhereIsInformationTransferred)
 - Google 항목에는 받는 자 연락처가 아직 없습니다.
 - 맨 아래: «EU·EEA·영국·스위스 거주자를 위한 안내» 절.
 - 시행일은 `src/app/site-config.ts`의 `privacyEffectiveDate` 한 곳에서 정합니다. **배포하는 날로 바꿉니다.**

@@ -28,12 +28,12 @@ const VISIT_ITEMS = "방문한 페이지, 체류 시간, 유입 경로(검색어
 const AD_ITEMS = "방문한 페이지 주소, 유입 경로, 기기·브라우저 정보, IP 주소, 쿠키 식별자(_fbp·_fbc), 문의를 접수했다는 사실";
 
 /**
- * From Meta's own pages, read 2026-12-14: the address from facebook.com/legal/terms/businesstools, the agent in Korea
- * from facebook.com/privacy/policy/?section_id=16-HowToContactUs, the countries (below) from
- * facebook.com/privacy/policy/?subpage=9.subpage.2-WhereIsInformationTransferred.
+ * From Meta's own pages, read 2026-12-14: the company address from facebook.com/legal/terms/businesstools; the address
+ * for privacy questions and the agent in Korea from facebook.com/privacy/policy/?section_id=16-HowToContactUs; the
+ * countries (below) from facebook.com/privacy/policy/?subpage=9.subpage.2-WhereIsInformationTransferred.
  */
 const META_RECIPIENT =
-  "Meta Platforms, Inc.(1 Meta Way, Menlo Park, CA 94025, USA), 국내 대리인 메타커뮤니케이션에이전트 유한회사(서울특별시 강남구 테헤란로 534, 20층, 02-732-2947, korealocalagent@support.facebook.com)";
+  "Meta Platforms, Inc.(1 Meta Way, Menlo Park, CA 94025, USA), 개인정보 문의 Meta Platforms, Inc. Privacy Operations(1601 Willow Road, Menlo Park, CA 94025, USA), 국내 대리인 메타커뮤니케이션에이전트 유한회사(서울특별시 강남구 테헤란로 534, 20층, 02-732-2947, korealocalagent@support.facebook.com)";
 
 const ALL_TOOLS: readonly Tool[] = [
   { enabled: Boolean(analyticsIds.gtm), name: "Google Tag Manager·Google Analytics (Google LLC)", purpose: "방문 통계와 유입 경로 분석", items: VISIT_ITEMS, country: "미국 등", consent: "분석" },
