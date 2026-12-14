@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import PageHeader from "@/components/PageHeader";
 import SiteShell from "@/components/SiteShell";
-import { analyticsIds, companyInfo, contactEmail } from "@/app/site-config";
+import { analyticsIds, companyInfo, contactEmail, privacyEffectiveDate } from "@/app/site-config";
 
 export const metadata: Metadata = {
   title: "개인정보 처리방침",
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy/" },
 };
 
-const EFFECTIVE_DATE = "2026년 12월 13일";
+const [year, month, day] = privacyEffectiveDate.split("-").map(Number);
+const EFFECTIVE_DATE = `${year}년 ${month}월 ${day}일`;
 
 interface Tool {
   readonly enabled: boolean;

@@ -6,6 +6,9 @@ export type EventParams = Readonly<Record<string, string | number | boolean>>;
 export interface Sink {
   readonly name: string;
   readonly category: Category;
+  /** Shown on the consent banner: the tool, and the company that receives the data. */
+  readonly product: string;
+  readonly company: string;
   /** Prepares the tool's queue. Called only once its category is granted, and safe to call again. */
   start(): void;
   track(event: string, params: EventParams): void;

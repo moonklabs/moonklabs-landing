@@ -68,6 +68,8 @@ let gtmFirstPageSeen = false;
 const gtmSink: Sink = {
   name: "gtm",
   category: "analytics",
+  product: "Google Tag Manager·Google Analytics",
+  company: "Google LLC",
   start: () => {
     if (gtmStarted) return;
     gtmStarted = true;
@@ -94,6 +96,8 @@ let ga4FirstPageSeen = false;
 const ga4Sink: Sink = {
   name: "ga4",
   category: "analytics",
+  product: "Google Analytics",
+  company: "Google LLC",
   start: () => {
     if (ga4Started) return;
     ga4Started = true;
@@ -119,6 +123,8 @@ const META_EVENTS: Readonly<Record<string, string>> = { generate_lead: "Lead" };
 const metaSink: Sink = {
   name: "meta",
   category: "ads",
+  product: "Meta Pixel",
+  company: "Meta Platforms, Inc.",
   start: () => {
     if (window.fbq) return;
     window.fbq = createMetaStub();
@@ -159,6 +165,8 @@ function loadPostHog(): Promise<PostHog> {
 const posthogSink: Sink = {
   name: "posthog",
   category: "analytics",
+  product: "PostHog",
+  company: "PostHog Inc.",
   start: () => void loadPostHog(),
   track: (event, params) => void loadPostHog().then((ph) => ph.capture(event, params)),
   page: (path) => void loadPostHog().then((ph) => ph.capture("$pageview", { $current_url: window.location.origin + path })),
@@ -182,6 +190,8 @@ function loadMixpanel(): Promise<Mixpanel> {
 const mixpanelSink: Sink = {
   name: "mixpanel",
   category: "analytics",
+  product: "Mixpanel",
+  company: "Mixpanel, Inc.",
   start: () => void loadMixpanel(),
   track: (event, params: EventParams) => void loadMixpanel().then((mp) => mp.track(event, params)),
   page: (path) => void loadMixpanel().then((mp) => mp.track("Page View", { path })),

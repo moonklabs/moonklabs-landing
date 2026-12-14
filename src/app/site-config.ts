@@ -29,6 +29,8 @@ export const companyInfo = {
 } as const;
 
 export const lastUpdated = "2026-11-26";
+/** 개인정보 처리방침 시행일(YYYY-MM-DD). 게시(배포)하는 날로 여기만 바꿉니다. */
+export const privacyEffectiveDate = "2026-12-14";
 
 export const siteSlogan = "당신의 업무를 위한 AI 에이전트";
 

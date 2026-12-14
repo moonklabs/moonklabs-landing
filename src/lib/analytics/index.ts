@@ -1,6 +1,6 @@
 import { configuredSinks, syncGoogleConsent } from "./sinks";
 import { getConsentState, isGranted, readStoredConsent, setConsentState, storeConsent } from "./consent";
-import { isMeasurementCookie, revokedCategories, type Category, type Consent } from "./consent-core";
+import { isMeasurementCookie, limitToConfigured, revokedCategories, type Category, type Consent } from "./consent-core";
 import type { EventParams, Sink } from "./types";
 
 export type { EventParams } from "./types";
@@ -13,11 +13,14 @@ const ANALYTICS_STORAGE_PREFIXES = [ATTRIBUTION_KEY, "ph_", "mp_"] as const;
 /** Categories that have at least one tool with an ID. Empty = nothing to ask about. */
 export const configuredCategories: readonly Category[] = [...new Set(configuredSinks.map((sink) => sink.category))];
 
+export const configuredTools: readonly string[] = configuredSinks.map((sink) => sink.product);
+export const configuredCompanies: readonly string[] = [...new Set(configuredSinks.map((sink) => sink.company))];
+
 /** The tools the visitor has allowed, started on first use. */
 function liveSinks(): readonly Sink[] {
   const sinks = configuredSinks.filter((sink) => isGranted(sink.category));
   if (sinks.length === 0) return sinks;
-  syncGoogleConsent(getConsentState().consent);
+  syncGoogleConsent(limitToConfigured(getConsentState().consent, configuredCategories));
   for (const sink of sinks) sink.start();
   return sinks;
 }

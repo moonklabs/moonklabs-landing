@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { configuredCategories, saveConsent } from "@/lib/analytics";
+import { configuredCategories, configuredCompanies, configuredTools, saveConsent } from "@/lib/analytics";
 import { setConsentState, type ConsentState } from "@/lib/analytics/consent";
 import { decideAll, isDecisionNeeded, type Category, type Consent } from "@/lib/analytics/consent-core";
 
@@ -75,22 +75,31 @@ function Panel({ consent, blocked, settingsOpen }: { readonly consent: Consent; 
   return (
     <section ref={ref} aria-label="측정 설정" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
       <div className="container-x flex flex-col gap-3 py-3 md:flex-row md:items-center md:justify-between md:gap-8">
-        <p className="text-sm leading-relaxed text-mute">
-          {blocked
-            ? "브라우저의 ‘추적 안 함’ 또는 Global Privacy Control 신호가 켜져 있어 측정 도구를 불러오지 않습니다."
-            : `${purposes}에 쿠키를 씁니다. 동의하기 전에는 측정하지 않습니다.`}{" "}
-          <Link href="/privacy/" className="underline underline-offset-2">
-            개인정보 처리방침
-          </Link>
-          {blocked || choosing ? null : (
+        <div className="text-sm leading-relaxed text-mute">
+          {blocked ? (
+            <p>브라우저의 ‘추적 안 함’ 또는 Global Privacy Control 신호가 켜져 있어 측정 도구를 불러오지 않습니다.</p>
+          ) : (
             <>
-              {" · "}
-              <button type="button" onClick={() => setChoosing(true)} className="underline underline-offset-2">
-                항목 고르기
-              </button>
+              <p className="text-fg">{purposes}에 쿠키를 씁니다. 동의하기 전에는 측정하지 않습니다.</p>
+              <p>도구: {configuredTools.join(", ")}</p>
+              <p>받는 회사: {configuredCompanies.join(", ")}</p>
+              <p>철회: 화면 아래 «측정 설정»에서 언제든</p>
             </>
           )}
-        </p>
+          <p>
+            <Link href="/privacy/" className="underline underline-offset-2">
+              개인정보 처리방침
+            </Link>
+            {blocked || choosing ? null : (
+              <>
+                {" · "}
+                <button type="button" onClick={() => setChoosing(true)} className="underline underline-offset-2">
+                  항목 고르기
+                </button>
+              </>
+            )}
+          </p>
+        </div>
         <div className="flex shrink-0 flex-col gap-2 md:items-end">
           {!blocked && choosing ? (
             <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">

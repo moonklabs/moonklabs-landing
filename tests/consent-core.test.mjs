@@ -5,6 +5,7 @@ import {
   decideAll,
   isDecisionNeeded,
   isMeasurementCookie,
+  limitToConfigured,
   parseConsent,
   revokedCategories,
   serializeConsent,
@@ -60,4 +61,11 @@ test("measurement cookies are matched per category and other cookies are left al
   assert.equal(isMeasurementCookie("_fbp", "analytics"), false);
   assert.equal(isMeasurementCookie("_ga", "ads"), false);
   assert.equal(isMeasurementCookie("session", "analytics"), false);
+});
+
+test("a grant for a category with no tool is not used", () => {
+  const saved = { analytics: true, ads: true };
+  assert.deepEqual(limitToConfigured(saved, ["analytics"]), { analytics: true });
+  assert.equal(consentSignals(limitToConfigured(saved, ["analytics"])).ad_storage, "denied");
+  assert.deepEqual(limitToConfigured(saved, ["analytics", "ads"]), saved);
 });

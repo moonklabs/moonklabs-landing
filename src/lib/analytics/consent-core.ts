@@ -37,6 +37,14 @@ export function revokedCategories(previous: Consent, next: Consent): readonly Ca
   return CATEGORIES.filter((category) => previous[category] === true && next[category] !== true);
 }
 
+/**
+ * Drops answers for categories that have no tool configured. A grant saved while an ad tool was set
+ * must not send an "advertising allowed" signal once that tool is gone.
+ */
+export function limitToConfigured(consent: Consent, configured: readonly Category[]): Consent {
+  return Object.fromEntries(configured.filter((c) => consent[c] !== undefined).map((c) => [c, consent[c] as boolean]));
+}
+
 /** Google Consent Mode v2 signals. */
 export function consentSignals(consent: Consent): Readonly<Record<string, "granted" | "denied">> {
   const signal = (granted: boolean | undefined) => (granted ? "granted" : "denied");
