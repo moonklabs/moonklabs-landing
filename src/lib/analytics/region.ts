@@ -6,11 +6,12 @@
 /** "optin": ask first. "optout": measure until turned off. */
 export type Region = "optin" | "optout";
 
-/** EU 27, then Iceland, Liechtenstein, Norway, the United Kingdom and Switzerland. */
+/** EU 27; Iceland, Liechtenstein, Norway, the United Kingdom and Switzerland; territories with their own code. */
 export const BANNER_COUNTRIES: readonly string[] = [
   "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
   "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
   "IS", "LI", "NO", "GB", "CH",
+  "RE", "GP", "MQ", "GF", "YT", "MF", "AX", "GI", "JE", "GG", "IM",
 ];
 
 /** Cloudflare's codes for "no country": unknown, and Tor. */

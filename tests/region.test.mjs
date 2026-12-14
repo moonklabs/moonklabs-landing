@@ -3,9 +3,13 @@ import { test } from "node:test";
 import { BANNER_COUNTRIES, fetchRegion, regionFor } from "../src/lib/analytics/region.ts";
 
 test("the banner covers the EU 27, Iceland, Liechtenstein, Norway, the UK and Switzerland", () => {
-  assert.equal(BANNER_COUNTRIES.length, 32);
-  assert.equal(new Set(BANNER_COUNTRIES).size, 32);
+  assert.equal(BANNER_COUNTRIES.length, 43);
+  assert.equal(new Set(BANNER_COUNTRIES).size, 43);
   for (const code of BANNER_COUNTRIES) assert.equal(regionFor(code), "optin", code);
+});
+
+test("the banner covers European territories that have their own country code", () => {
+  for (const code of ["RE", "GP", "MQ", "GF", "YT", "MF", "AX", "GI", "JE", "GG", "IM"]) assert.equal(regionFor(code), "optin", code);
 });
 
 test("other countries measure by default", () => {

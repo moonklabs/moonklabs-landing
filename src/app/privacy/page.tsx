@@ -36,7 +36,8 @@ const TOOLS = ALL_TOOLS.filter((tool) => tool.enabled);
 const HAS_ADS = TOOLS.some((tool) => tool.consent === "광고");
 const MEASUREMENT = HAS_ADS ? "방문 통계와 광고 성과 측정" : "방문 통계";
 const CONSENT_ITEMS = HAS_ADS ? "«분석»과 «광고»를 나눠" : "«분석» 사용에";
-const BANNER_REGION = "유럽연합(EU) 27개국, 아이슬란드, 리히텐슈타인, 노르웨이, 영국, 스위스";
+const BANNER_REGION =
+  "유럽연합(EU) 27개국, 아이슬란드, 리히텐슈타인, 노르웨이, 영국, 스위스, 그리고 별도 국가 코드를 쓰는 지역(레위니옹, 과들루프, 마르티니크, 프랑스령 기아나, 마요트, 생마르탱, 올란드 제도, 지브롤터, 저지, 건지, 맨섬)";
 
 /** Listed only when at least one tool is configured, so the policy always matches what the site actually runs. */
 const behaviorSection: readonly { readonly title: string; readonly body: readonly string[] }[] =

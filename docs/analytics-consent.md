@@ -4,7 +4,7 @@
 
 | 방문 지역 | 첫 방문 | 끄는 방법 |
 | --- | --- | --- |
-| EU 27개국, IS, LI, NO, GB, CH, 나라를 알 수 없음 | 배너로 묻고, 동의하기 전에는 `gtm.js`를 포함해 아무것도 불러오지 않음 | 푸터 «측정 설정» |
+| EU 27개국, IS, LI, NO, GB, CH, RE, GP, MQ, GF, YT, MF, AX, GI, JE, GG, IM, 나라를 알 수 없음 | 배너로 묻고, 동의하기 전에는 `gtm.js`를 포함해 아무것도 불러오지 않음 | 푸터 «측정 설정» |
 | 그 밖 (한국 포함) | 배너 없이 «분석»·«광고»를 모두 켬 | 푸터 «측정 설정» |
 
 | 설정값 | 동의 항목 | 비어 있으면 |
@@ -33,7 +33,7 @@
 
 **고르지 않은 방법**
 
-- Amplify «Rewrites and redirects»의 국가 코드 조건(CloudFormation `CustomRule`의 `condition`)으로 `/geo.json`을 나라별로 바꾸기: 운영 앱 설정을 바꿔야 해 PR·로컬에서 시험할 수 없고, 32개국을 적는 문법이 공식 문서에서 확인되지 않았습니다. 시험해 보지 않았습니다.
+- Amplify «Rewrites and redirects»의 국가 코드 조건(CloudFormation `CustomRule`의 `condition`)으로 `/geo.json`을 나라별로 바꾸기: 운영 앱 설정을 바꿔야 해 PR·로컬에서 시험할 수 없고, 43개 코드를 적는 문법이 공식 문서에서 확인되지 않았습니다. 시험해 보지 않았습니다.
 - moonklabs.com을 Cloudflare 프록시 뒤에 두기: 운영 DNS 변경이 필요합니다.
 
 ## 배포 순서
@@ -107,7 +107,6 @@ python3 -m http.server -d out 8801
 
 ## 알려진 한계
 
-- 별도 국가 코드를 쓰는 지역(RE, GP, MQ, GF, YT, MF, AX, GI, JE, GG, IM)은 목록에 없어 배너 없이 측정합니다. 넣을지 정해야 합니다(`src/lib/analytics/region.ts`).
 - 나라 조회 요청 자체는 동의 전에 `contact.moonklabs.com`으로 나갑니다(측정 요청은 아닙니다). Worker 기록(`observability`)이 켜져 있습니다.
 
 ## 테스트
